@@ -36,6 +36,16 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ cms, onCmsUpdated }) => {
     }));
   };
 
+  const handleCaseResultChange = (
+    index: number,
+    field: 'name' | 'city' | 'amount' | 'summary',
+    value: string
+  ) => {
+    const updated = [...(formData.caseResults || [])];
+    updated[index] = { ...updated[index], [field]: value };
+    setFormData((prev) => ({ ...prev, caseResults: updated }));
+  };
+
   const handleServiceChange = (index: number, field: string, value: string) => {
     const updatedServices = [...formData.services];
     updatedServices[index] = { ...updatedServices[index], [field]: value };
@@ -171,7 +181,7 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ cms, onCmsUpdated }) => {
             Content Management System (CMS) & Assets
           </h2>
           <p className="text-xs text-slate-400 mt-1">
-            Edit live website copy, hero messaging, legal disclaimers, services, and upload brand assets.
+            Edit live website copy, hero messaging, phone & hours, fee percentage, case results, and brand assets.
           </p>
         </div>
 
@@ -301,10 +311,10 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ cms, onCmsUpdated }) => {
         </div>
       </div>
 
-      {/* SECTION 2: General Site & Contact Info */}
+      {/* SECTION 2: General Site, Contact & Regulatory Info */}
       <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-7 space-y-4">
         <h3 className="text-base font-bold text-white border-b border-slate-800 pb-3">
-          General Brand & Contact Settings
+          Contact, Opening Hours & Company Details
         </h3>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -319,22 +329,43 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ cms, onCmsUpdated }) => {
           </div>
 
           <div>
-            <label className="text-xs font-medium text-slate-300 block mb-1">Tagline</label>
+            <label className="text-xs font-medium text-slate-300 block mb-1">Company Legal Name</label>
             <input
               type="text"
-              value={formData.tagline}
-              onChange={(e) => handleInputChange('tagline', e.target.value)}
+              value={formData.companyName || ''}
+              onChange={(e) => handleInputChange('companyName', e.target.value)}
               className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500"
             />
           </div>
 
           <div>
-            <label className="text-xs font-medium text-slate-300 block mb-1">Tenant Helpline Phone</label>
+            <label className="text-xs font-medium text-slate-300 block mb-1">Top Bar Phone Number</label>
             <input
               type="text"
               value={formData.contactPhone}
               onChange={(e) => handleInputChange('contactPhone', e.target.value)}
               className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500"
+            />
+          </div>
+
+          <div>
+            <label className="text-xs font-medium text-slate-300 block mb-1">Opening Hours</label>
+            <input
+              type="text"
+              value={formData.openingHours || ''}
+              onChange={(e) => handleInputChange('openingHours', e.target.value)}
+              className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500"
+            />
+          </div>
+
+          <div>
+            <label className="text-xs font-medium text-slate-300 block mb-1">WhatsApp Number (international digits)</label>
+            <input
+              type="text"
+              value={formData.whatsappNumber || ''}
+              onChange={(e) => handleInputChange('whatsappNumber', e.target.value)}
+              placeholder="447700900123"
+              className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500 font-mono"
             />
           </div>
 
@@ -348,8 +379,28 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ cms, onCmsUpdated }) => {
             />
           </div>
 
+          <div>
+            <label className="text-xs font-medium text-slate-300 block mb-1">SRA / FCA Number</label>
+            <input
+              type="text"
+              value={formData.sraNumber || ''}
+              onChange={(e) => handleInputChange('sraNumber', e.target.value)}
+              className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500"
+            />
+          </div>
+
+          <div>
+            <label className="text-xs font-medium text-slate-300 block mb-1">Company Registration Number</label>
+            <input
+              type="text"
+              value={formData.companyNumber || ''}
+              onChange={(e) => handleInputChange('companyNumber', e.target.value)}
+              className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500"
+            />
+          </div>
+
           <div className="sm:col-span-2">
-            <label className="text-xs font-medium text-slate-300 block mb-1">Registered Consultation Office Address</label>
+            <label className="text-xs font-medium text-slate-300 block mb-1">Consultation Office Address</label>
             <input
               type="text"
               value={formData.officeAddress}
@@ -363,12 +414,12 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ cms, onCmsUpdated }) => {
       {/* SECTION 3: Hero Section Copy */}
       <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-7 space-y-4">
         <h3 className="text-base font-bold text-white border-b border-slate-800 pb-3">
-          Homepage Hero & Marquee Messaging
+          Homepage Hero & Fee Percentage
         </h3>
 
         <div className="space-y-4">
           <div>
-            <label className="text-xs font-medium text-slate-300 block mb-1">Top Hero Badge Kicker</label>
+            <label className="text-xs font-medium text-slate-300 block mb-1">Top Hero Kicker</label>
             <input
               type="text"
               value={formData.heroBadge}
@@ -397,25 +448,89 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ cms, onCmsUpdated }) => {
             />
           </div>
 
-          <div>
-            <label className="text-xs font-medium text-slate-300 block mb-1">Primary CTA Button Text</label>
-            <input
-              type="text"
-              value={formData.ctaText}
-              onChange={(e) => handleInputChange('ctaText', e.target.value)}
-              className="w-full max-w-sm bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500"
-            />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="text-xs font-medium text-slate-300 block mb-1">Primary CTA Button Text</label>
+              <input
+                type="text"
+                value={formData.ctaText}
+                onChange={(e) => handleInputChange('ctaText', e.target.value)}
+                className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500"
+              />
+            </div>
+
+            <div>
+              <label className="text-xs font-medium text-slate-300 block mb-1">
+                Client Keep Percentage (% — e.g. 75 means 25% fee)
+              </label>
+              <input
+                type="number"
+                min={50}
+                max={95}
+                value={formData.clientKeepPercentage || 75}
+                onChange={(e) => handleInputChange('clientKeepPercentage', Number(e.target.value))}
+                className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500 font-mono"
+              />
+            </div>
           </div>
         </div>
       </div>
 
-      {/* SECTION 4: Live Social Proof Stats */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-7 space-y-4">
+      {/* SECTION 4: Live Social Proof, Reviews & 3 Case Results */}
+      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-7 space-y-6">
         <h3 className="text-base font-bold text-white border-b border-slate-800 pb-3">
-          Key Statistics & Performance Proof
+          Trust Signals, Reviews & 3 Real Case Results
         </h3>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <div>
+            <label className="text-xs font-medium text-slate-300 block mb-1">Client Rating</label>
+            <input
+              type="text"
+              value={formData.stats.clientRating}
+              onChange={(e) => handleStatChange('clientRating', e.target.value)}
+              className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white"
+            />
+          </div>
+          <div>
+            <label className="text-xs font-medium text-slate-300 block mb-1">Tenants Helped</label>
+            <input
+              type="text"
+              value={formData.tenantsHelped || ''}
+              onChange={(e) => handleInputChange('tenantsHelped', e.target.value)}
+              className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white"
+            />
+          </div>
+          <div>
+            <label className="text-xs font-medium text-slate-300 block mb-1">Review Platform</label>
+            <input
+              type="text"
+              value={formData.reviewPlatform || ''}
+              onChange={(e) => handleInputChange('reviewPlatform', e.target.value)}
+              className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white"
+            />
+          </div>
+          <div>
+            <label className="text-xs font-medium text-slate-300 block mb-1">Review Count Label</label>
+            <input
+              type="text"
+              value={formData.reviewCount || ''}
+              onChange={(e) => handleInputChange('reviewCount', e.target.value)}
+              className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white"
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label className="text-xs font-medium text-slate-300 block mb-1">Review Link URL</label>
+            <input
+              type="url"
+              value={formData.reviewUrl || ''}
+              onChange={(e) => handleInputChange('reviewUrl', e.target.value)}
+              className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white"
+            />
+          </div>
           <div>
             <label className="text-xs font-medium text-slate-300 block mb-1">Total Recovered</label>
             <input
@@ -434,23 +549,48 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ cms, onCmsUpdated }) => {
               className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white font-mono"
             />
           </div>
-          <div>
-            <label className="text-xs font-medium text-slate-300 block mb-1">Success Rate</label>
-            <input
-              type="text"
-              value={formData.stats.successRate}
-              onChange={(e) => handleStatChange('successRate', e.target.value)}
-              className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white font-mono"
-            />
+        </div>
+
+        {/* 3 Case Results Editor */}
+        <div className="space-y-3 pt-2 border-t border-slate-800">
+          <div className="text-xs font-bold text-slate-200 uppercase tracking-wider">
+            3 Real Case Results (Name, City, £ Amount)
           </div>
-          <div>
-            <label className="text-xs font-medium text-slate-300 block mb-1">Client Rating</label>
-            <input
-              type="text"
-              value={formData.stats.clientRating}
-              onChange={(e) => handleStatChange('clientRating', e.target.value)}
-              className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white font-mono"
-            />
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {(formData.caseResults || []).slice(0, 3).map((item, idx) => (
+              <div key={item.id || idx} className="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-2.5">
+                <input
+                  type="text"
+                  value={item.name}
+                  onChange={(e) => handleCaseResultChange(idx, 'name', e.target.value)}
+                  placeholder="Client Name"
+                  className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white font-semibold"
+                />
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    type="text"
+                    value={item.city}
+                    onChange={(e) => handleCaseResultChange(idx, 'city', e.target.value)}
+                    placeholder="City"
+                    className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-200"
+                  />
+                  <input
+                    type="text"
+                    value={item.amount}
+                    onChange={(e) => handleCaseResultChange(idx, 'amount', e.target.value)}
+                    placeholder="£3,600"
+                    className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-emerald-400 font-bold font-mono"
+                  />
+                </div>
+                <textarea
+                  rows={3}
+                  value={item.summary}
+                  onChange={(e) => handleCaseResultChange(idx, 'summary', e.target.value)}
+                  placeholder="Short case outcome summary"
+                  className="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-slate-300"
+                />
+              </div>
+            ))}
           </div>
         </div>
       </div>

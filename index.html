@@ -1,24 +1,109 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-GB">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Deposit Claim - UK Tenancy Deposit Claims & Management</title>
-    <meta name="description" content="Professional UK tenancy deposit claims service with instant compensation calculator, multi-step eligibility quiz, encrypted CRM integration, and administrative CMS." />
+    <title>Deposit Claim – Claim Up To 3x Your Tenancy Deposit Back</title>
+    <meta
+      name="description"
+      content="Landlord didn't protect your deposit? You could claim up to 3x back. No win, no fee. Free 60-second check for current and former UK tenants."
+    />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://deposit-claim.co.uk/" />
+
+    <!-- Open Graph / Social Sharing -->
     <meta property="og:site_name" content="Deposit Claim" />
-    <meta property="og:title" content="Deposit Claim - UK Tenancy Deposit Claims & Management" />
-    <meta property="og:description" content="Professional UK tenancy deposit claims service with instant compensation calculator, multi-step eligibility quiz, encrypted CRM integration, and administrative CMS." />
+    <meta property="og:locale" content="en_GB" />
     <meta property="og:type" content="website" />
+    <meta property="og:title" content="Deposit Claim – Claim Up To 3x Your Tenancy Deposit Back" />
+    <meta
+      property="og:description"
+      content="Landlord didn't protect your deposit? You could claim up to 3x back. No win, no fee. Free 60-second check. Moved out or got your deposit back? You can still claim."
+    />
+
+    <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Deposit Claim - UK Tenancy Deposit Claims & Management" />
-    <meta name="twitter:description" content="Professional UK tenancy deposit claims service with instant compensation calculator, multi-step eligibility quiz, encrypted CRM integration, and administrative CMS." />
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Cabinet+Grotesk:wght@700;800;900&family=Outfit:wght@500;600;700;800;900&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <meta name="twitter:title" content="Deposit Claim – Claim Up To 3x Your Tenancy Deposit Back" />
+    <meta
+      name="twitter:description"
+      content="Landlord didn't protect your deposit? You could claim up to 3x back. No win, no fee. Free 60-second check."
+    />
+
+    <!-- Structured Data (Schema.org LegalService + FAQPage) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "LegalService",
+            "name": "Deposit Claim",
+            "url": "https://deposit-claim.co.uk",
+            "description": "Tenancy deposit compensation claims for UK tenants whose landlord failed to protect their deposit within 30 days. No win, no fee.",
+            "areaServed": {
+              "@type": "Country",
+              "name": "United Kingdom"
+            },
+            "address": {
+              "@type": "PostalAddress",
+              "streetAddress": "2 Exchange Quay",
+              "addressLocality": "Manchester",
+              "postalCode": "M5 3EB",
+              "addressCountry": "GB"
+            },
+            "email": "Info@mydeposit-claim.co.uk",
+            "priceRange": "No Win, No Fee"
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "How much can I claim?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Under Section 214 of the Housing Act 2004, the court can award between 1x and 3x the original deposit amount for each breach."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "What if I've moved out?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "You can still claim even if you have already moved out or got your original deposit back, up to 6 years from the breach."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Will my landlord find out?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Checking eligibility is 100% confidential. Your landlord is never contacted unless you formally instruct our solicitors to proceed."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "What does it cost?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "There are no upfront costs or hidden fees. Your claim runs on a genuine No Win, No Fee basis."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Cabinet+Grotesk:wght@700;800;900&family=Outfit:wght@500;600;700;800;900&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/src/index.css" />
   </head>
-  <body class="bg-slate-50 text-slate-900 antialiased font-sans selection:bg-navy-800 selection:text-white">
-    <div id="root"></div>
+  <body class="bg-slate-950 text-slate-100 antialiased font-sans selection:bg-blue-600 selection:text-white">
+    <div id="root"><!--app-html--></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
-

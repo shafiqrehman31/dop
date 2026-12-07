@@ -1,17 +1,29 @@
 import { Lead, CmsContent, PipedriveConfig, AnalyticsData, DEFAULT_CMS } from '../types';
 
 const TOKEN_KEY = 'deposithero_admin_token';
+const isBrowser = typeof window !== 'undefined';
 
 export function getAuthToken(): string | null {
-  return localStorage.getItem(TOKEN_KEY);
+  if (!isBrowser) return null;
+  try {
+    return window.localStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
 }
 
 export function setAuthToken(token: string) {
-  localStorage.setItem(TOKEN_KEY, token);
+  if (!isBrowser) return;
+  try {
+    window.localStorage.setItem(TOKEN_KEY, token);
+  } catch {}
 }
 
 export function clearAuthToken() {
-  localStorage.removeItem(TOKEN_KEY);
+  if (!isBrowser) return;
+  try {
+    window.localStorage.removeItem(TOKEN_KEY);
+  } catch {}
 }
 
 function authHeaders(): Record<string, string> {
@@ -19,29 +31,92 @@ function authHeaders(): Record<string, string> {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
+function normalizeCmsData(rawCms: Partial<CmsContent>): CmsContent {
+  const merged: CmsContent = {
+    ...DEFAULT_CMS,
+    ...rawCms,
+    stats: {
+      ...DEFAULT_CMS.stats,
+      ...(rawCms.stats || {}),
+    },
+    caseResults:
+      Array.isArray(rawCms.caseResults) && rawCms.caseResults.length > 0
+        ? rawCms.caseResults
+        : DEFAULT_CMS.caseResults,
+    services:
+      Array.isArray(rawCms.services) && rawCms.services.length > 0
+        ? rawCms.services
+        : DEFAULT_CMS.services,
+    faqs:
+      Array.isArray(rawCms.faqs) && rawCms.faqs.length > 0
+        ? rawCms.faqs
+        : DEFAULT_CMS.faqs,
+  };
+
+  if (merged.siteName === 'Deposit Hero') {
+    merged.siteName = DEFAULT_CMS.siteName;
+  }
+  if (merged.legalDisclaimer && merged.legalDisclaimer.includes('Deposit Hero')) {
+    merged.legalDisclaimer = DEFAULT_CMS.legalDisclaimer;
+  }
+  if (merged.officeAddress && merged.officeAddress.includes('124 City Road')) {
+    merged.officeAddress = DEFAULT_CMS.officeAddress;
+  }
+  if (
+    merged.contactEmail &&
+    (merged.contactEmail.includes('claims@mydeposithero') ||
+      merged.contactEmail.includes('claims@mydeposit-claim'))
+  ) {
+    merged.contactEmail = DEFAULT_CMS.contactEmail;
+  }
+  // Smooth migration from old static defaults to the updated client brief copy
+  if (merged.heroHeadline === 'Claim up to 3x your tenancy deposit compensation.') {
+    merged.heroHeadline = DEFAULT_CMS.heroHeadline;
+  }
+  if (
+    merged.heroSubtitle &&
+    merged.heroSubtitle.startsWith('Under the UK Housing Act 2004, if your landlord failed')
+  ) {
+    merged.heroSubtitle = DEFAULT_CMS.heroSubtitle;
+  }
+  if (merged.ctaText === 'Check Eligibility in 60s') {
+    merged.ctaText = DEFAULT_CMS.ctaText;
+  }
+  if (merged.stats.clientRating === '4.9 / 5.0') {
+    merged.stats.clientRating = DEFAULT_CMS.stats.clientRating;
+  }
+  if (
+    merged.faqs.length === 5 &&
+    merged.faqs[0]?.question === 'Can my landlord evict me if I make a deposit compensation claim?'
+  ) {
+    merged.faqs = DEFAULT_CMS.faqs;
+  }
+  if (!merged.clientKeepPercentage || Number.isNaN(Number(merged.clientKeepPercentage))) {
+    merged.clientKeepPercentage = DEFAULT_CMS.clientKeepPercentage;
+  }
+
+  return merged;
+}
+
 // 1. CMS API & Permanent Storage
 const CMS_STORAGE_KEY = 'deposithero_cms_content';
 
 export function getCachedCms(): CmsContent | null {
+  if (!isBrowser) return null;
   try {
-    const raw = localStorage.getItem(CMS_STORAGE_KEY);
+    const raw = window.localStorage.getItem(CMS_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (parsed.officeAddress && parsed.officeAddress.includes('124 City Road')) {
-        parsed.officeAddress = DEFAULT_CMS.officeAddress;
-      }
-      if (parsed.contactEmail && (parsed.contactEmail.includes('claims@mydeposithero') || parsed.contactEmail.includes('claims@mydeposit-claim'))) {
-        parsed.contactEmail = DEFAULT_CMS.contactEmail;
-      }
-      return { ...DEFAULT_CMS, ...parsed };
+      return normalizeCmsData(parsed);
     }
   } catch {}
   return null;
 }
 
 export function saveCachedCms(cms: CmsContent): void {
+  if (!isBrowser) return;
   try {
-    localStorage.setItem(CMS_STORAGE_KEY, JSON.stringify(cms));
+    window.localStorage.setItem(CMS_STORAGE_KEY, JSON.stringify(cms));
   } catch (err) {
     console.warn('LocalStorage save failed:', err);
   }
@@ -54,30 +129,23 @@ export async function getCms(): Promise<CmsContent> {
     if (!res.ok) throw new Error('Failed to load CMS data');
     const data = await res.json();
     const serverCms = data.cms || {};
-    
+
     // Merge: DEFAULT_CMS baseline, then serverCms, then user-customized cached fields take precedence
-    const merged: CmsContent = {
-      ...DEFAULT_CMS,
+    const merged = normalizeCmsData({
       ...serverCms,
       ...(cached || {}),
-    };
-    if (merged.officeAddress && merged.officeAddress.includes('124 City Road')) {
-      merged.officeAddress = DEFAULT_CMS.officeAddress;
-    }
-    if (merged.contactEmail && (merged.contactEmail.includes('claims@mydeposithero') || merged.contactEmail.includes('claims@mydeposit-claim'))) {
-      merged.contactEmail = DEFAULT_CMS.contactEmail;
-    }
+    });
     saveCachedCms(merged);
     return merged;
   } catch (err) {
-    if (cached) return { ...DEFAULT_CMS, ...cached };
+    if (cached) return normalizeCmsData(cached);
     return DEFAULT_CMS;
   }
 }
 
 export async function updateCms(content: Partial<CmsContent>): Promise<CmsContent> {
   const cached = getCachedCms() || DEFAULT_CMS;
-  const current: CmsContent = { ...cached, ...content };
+  const current: CmsContent = normalizeCmsData({ ...cached, ...content });
   saveCachedCms(current);
 
   try {
@@ -91,7 +159,7 @@ export async function updateCms(content: Partial<CmsContent>): Promise<CmsConten
     });
     if (res.ok) {
       const data = await res.json();
-      const updated = { ...current, ...(data.cms || {}) };
+      const updated = normalizeCmsData({ ...current, ...(data.cms || {}) });
       saveCachedCms(updated);
       return updated;
     }
@@ -132,14 +200,16 @@ export async function uploadAsset(type: 'logo' | 'favicon', dataUrl: string): Pr
 const LEADS_STORAGE_KEY = 'deposithero_leads_data';
 
 export function getCachedLeads(): Lead[] {
+  if (!isBrowser) return [];
   try {
-    const raw = localStorage.getItem(LEADS_STORAGE_KEY);
+    const raw = window.localStorage.getItem(LEADS_STORAGE_KEY);
     if (raw) return JSON.parse(raw);
   } catch {}
   return [];
 }
 
 export function saveCachedLead(lead: Lead): void {
+  if (!isBrowser) return;
   try {
     const current = getCachedLeads();
     const existingIndex = current.findIndex((l) => l.id === lead.id);
@@ -150,13 +220,14 @@ export function saveCachedLead(lead: Lead): void {
     } else {
       updated = [lead, ...current];
     }
-    localStorage.setItem(LEADS_STORAGE_KEY, JSON.stringify(updated.slice(0, 100)));
+    window.localStorage.setItem(LEADS_STORAGE_KEY, JSON.stringify(updated.slice(0, 100)));
   } catch {}
 }
 
 export function saveAllCachedLeads(leads: Lead[]): void {
+  if (!isBrowser) return;
   try {
-    localStorage.setItem(LEADS_STORAGE_KEY, JSON.stringify(leads.slice(0, 100)));
+    window.localStorage.setItem(LEADS_STORAGE_KEY, JSON.stringify(leads.slice(0, 100)));
   } catch {}
 }
 
@@ -369,18 +440,20 @@ export interface CachedAdminCreds {
 }
 
 export function getCachedAdminCreds(): CachedAdminCreds | null {
+  if (!isBrowser) return null;
   try {
-    const raw = localStorage.getItem(ADMIN_CREDS_KEY);
+    const raw = window.localStorage.getItem(ADMIN_CREDS_KEY);
     if (raw) return JSON.parse(raw);
   } catch {}
   return null;
 }
 
 export function saveCachedAdminCreds(creds: Partial<CachedAdminCreds>): void {
+  if (!isBrowser) return;
   try {
     const current = getCachedAdminCreds() || {};
     const updated = { ...current, ...creds, updatedAt: Date.now() };
-    localStorage.setItem(ADMIN_CREDS_KEY, JSON.stringify(updated));
+    window.localStorage.setItem(ADMIN_CREDS_KEY, JSON.stringify(updated));
   } catch {}
 }
 

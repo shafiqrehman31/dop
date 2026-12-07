@@ -1,13 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
+import { StillClaimSection } from './components/StillClaimSection';
+import { HowItWorks } from './components/HowItWorks';
+import { FeeSection } from './components/FeeSection';
+import { ProofSection } from './components/ProofSection';
 import { DepositCalculator } from './components/DepositCalculator';
 import { ServicesOverview } from './components/ServicesOverview';
-import { HowItWorks } from './components/HowItWorks';
 import { InquiryForm } from './components/InquiryForm';
 import { FaqSection } from './components/FaqSection';
+import { FinalCtaSection } from './components/FinalCtaSection';
 import { Footer } from './components/Footer';
-import { EligibilityQuiz } from './components/EligibilityQuiz';
+import { EligibilityQuiz, ThankYouSubmission } from './components/EligibilityQuiz';
+import { ThankYouPage } from './components/ThankYouPage';
 import { LegalModal, LegalDocType } from './components/LegalModal';
 
 // Admin Components
@@ -20,31 +25,48 @@ import { CrmSettings } from './components/admin/CrmSettings';
 import { SecuritySettings } from './components/admin/SecuritySettings';
 
 import { CmsContent, Lead, DEFAULT_CMS } from './types';
-import { getCms, getLeads, verifyCurrentAuth, getCachedCms, saveCachedCms } from './services/api';
+import { getCms, getLeads, verifyCurrentAuth, getCachedCms } from './services/api';
 
-export default function App() {
-  // Configurable admin slug (defaults to 'admin', supports VITE_ADMIN_PATH e.g. 'portal', 'staff', 'secure-desk')
+interface AppProps {
+  initialPath?: string;
+}
+
+export default function App({ initialPath }: AppProps) {
   const customAdminSlug = (import.meta.env.VITE_ADMIN_PATH || 'admin').replace(/^\/+/, '').toLowerCase();
 
-  const checkIsAdminRoute = () => {
+  const resolveRoute = (overridePath?: string): '/' | '/admin' | '/thank-you' => {
+    if (overridePath) {
+      const clean = overridePath.split('?')[0].split('#')[0].replace(/\/+$/, '') || '/';
+      if (clean === '/thank-you') return '/thank-you';
+      if (clean.startsWith('/admin') || clean.startsWith(`/${customAdminSlug}`)) return '/admin';
+      return '/';
+    }
+    if (typeof window === 'undefined') return '/';
     const hash = window.location.hash.replace('#', '').replace(/^\/+/, '').toLowerCase();
-    const path = window.location.pathname.replace(/^\/+/, '').toLowerCase();
-    return (
+    const path = window.location.pathname.replace(/\/+$/, '').toLowerCase() || '/';
+    if (
       hash.startsWith(customAdminSlug) ||
-      path.startsWith(customAdminSlug) ||
+      path.startsWith(`/${customAdminSlug}`) ||
       hash.startsWith('admin') ||
-      path.startsWith('admin') ||
+      path.startsWith('/admin') ||
       hash.startsWith('portal') ||
-      path.startsWith('portal')
-    );
+      path.startsWith('/portal')
+    ) {
+      return '/admin';
+    }
+    if (path === '/thank-you' || hash.startsWith('thank-you')) {
+      return '/thank-you';
+    }
+    return '/';
   };
 
   // Navigation / Route state
-  const [currentPath, setCurrentPath] = useState<string>(() => {
-    return checkIsAdminRoute() ? '/admin' : '/';
-  });
+  const [currentPath, setCurrentPath] = useState<'/' | '/admin' | '/thank-you'>(() =>
+    resolveRoute(initialPath)
+  );
+  const [lastSubmission, setLastSubmission] = useState<ThankYouSubmission | null>(null);
 
-  // CMS content state with permanent cached fallback for instant zero-latency loading
+  // CMS content state with permanent cached fallback
   const [cms, setCms] = useState<CmsContent>(() => {
     const cached = getCachedCms();
     return cached ? { ...DEFAULT_CMS, ...cached } : DEFAULT_CMS;
@@ -52,7 +74,7 @@ export default function App() {
 
   // Quiz Modal state
   const [quizOpen, setQuizOpen] = useState(false);
-  const [initialQuizDeposit, setInitialQuizDeposit] = useState<number>(1250);
+  const [initialQuizDeposit, setInitialQuizDeposit] = useState<number>(1200);
   const [initialQuizRenewals, setInitialQuizRenewals] = useState<number>(1);
   const [initialQuizBreach, setInitialQuizBreach] = useState<string>('no');
 
@@ -65,16 +87,11 @@ export default function App() {
   const [adminLeads, setAdminLeads] = useState<Lead[]>([]);
   const [newLeadsCount, setNewLeadsCount] = useState<number>(0);
 
-  // Listen to hash / url changes
+  // Listen to hash / popstate changes
   useEffect(() => {
     const handleUrlChange = () => {
-      if (checkIsAdminRoute()) {
-        setCurrentPath('/admin');
-      } else {
-        setCurrentPath('/');
-      }
+      setCurrentPath(resolveRoute());
     };
-
     window.addEventListener('hashchange', handleUrlChange);
     window.addEventListener('popstate', handleUrlChange);
     return () => {
@@ -82,6 +99,18 @@ export default function App() {
       window.removeEventListener('popstate', handleUrlChange);
     };
   }, []);
+
+  // Update document title on route switches
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    if (currentPath === '/thank-you') {
+      document.title = 'Thank You – Your Deposit Claim Check | Deposit Claim';
+    } else if (currentPath === '/admin') {
+      document.title = `Admin Portal | ${cms.siteName}`;
+    } else {
+      document.title = `${cms.siteName} – Claim Up To 3x Your Tenancy Deposit Back`;
+    }
+  }, [currentPath, cms.siteName]);
 
   // Fetch dynamic CMS content from server in background
   const loadCmsData = async () => {
@@ -141,30 +170,37 @@ export default function App() {
   };
 
   const handleScrollTo = (id: string) => {
+    if (typeof document === 'undefined') return;
     const elem = document.getElementById(id);
     if (elem) {
       elem.scrollIntoView({ behavior: 'smooth' });
     }
   };
 
-  const navigateToAdmin = () => {
-    window.location.hash = `/${customAdminSlug}`;
-    setCurrentPath('/admin');
+  const navigateToThankYou = (submission: ThankYouSubmission) => {
+    setLastSubmission(submission);
+    setQuizOpen(false);
+    if (typeof window !== 'undefined') {
+      window.history.pushState({}, '', '/thank-you');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    setCurrentPath('/thank-you');
   };
 
   const navigateToHome = () => {
-    window.location.hash = '';
+    if (typeof window !== 'undefined') {
+      window.history.pushState({}, '', '/');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
     setCurrentPath('/');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // If cms is somehow not available
   if (!cms) {
     return (
       <div className="min-h-screen bg-slate-950 flex items-center justify-center text-slate-400">
         <div className="flex flex-col items-center gap-3">
           <div className="w-8 h-8 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
-          <span className="text-xs font-mono">Initializing Deposit Claim...</span>
+          <span className="text-xs font-mono">Loading Deposit Claim...</span>
         </div>
       </div>
     );
@@ -224,52 +260,80 @@ export default function App() {
     );
   }
 
-  // --- PUBLIC CLIENT WEBSITE ROUTE ---
+  // --- DEDICATED THANK-YOU CONVERSION PAGE (/thank-you) ---
+  if (currentPath === '/thank-you') {
+    return (
+      <>
+        <ThankYouPage
+          cms={cms}
+          initialSubmission={lastSubmission}
+          onNavigateHome={navigateToHome}
+          onOpenQuiz={() => {
+            navigateToHome();
+            handleStartQuiz();
+          }}
+          onOpenLegal={(type) => setLegalModalType(type)}
+        />
+        <LegalModal
+          type={legalModalType}
+          onClose={() => setLegalModalType(null)}
+          cms={cms}
+        />
+      </>
+    );
+  }
+
+  // --- PUBLIC LANDING PAGE ROUTE (/) ---
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-blue-600 selection:text-white">
-      
-      {/* Public Header following Top Bar Contract (No admin link) */}
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-blue-600 selection:text-white pb-16 md:pb-0">
       <Header
         cms={cms}
         onOpenQuiz={() => handleStartQuiz()}
         onScrollTo={handleScrollTo}
+        onNavigateHome={navigateToHome}
       />
 
-      {/* Hero Section with Value Proposition & Quick Estimator */}
-      <Hero
-        cms={cms}
-        onStartQuiz={handleStartQuiz}
-        onScrollTo={handleScrollTo}
-      />
+      <main>
+        {/* 2. Hero Section + Inline 3x Claim Calculator */}
+        <Hero
+          cms={cms}
+          onStartQuiz={handleStartQuiz}
+          onScrollTo={handleScrollTo}
+        />
 
-      {/* Interactive Tenancy Deposit Calculator */}
-      <DepositCalculator
-        onStartQuizWithData={handleStartQuizWithData}
-      />
+        {/* 4. You Can Still Claim If... */}
+        <StillClaimSection onOpenQuiz={() => handleStartQuiz()} />
 
-      {/* Core Legal Services Bento Grid */}
-      <ServicesOverview
-        cms={cms}
-        onOpenQuiz={() => handleStartQuiz()}
-      />
+        {/* 5. How It Works (3 Crisp Steps) */}
+        <HowItWorks onOpenQuiz={() => handleStartQuiz()} />
 
-      {/* 4-Step Claim Process Mechanism */}
-      <HowItWorks
-        onOpenQuiz={() => handleStartQuiz()}
-      />
+        {/* 6. No Win, No Fee Breakdown Section */}
+        <FeeSection cms={cms} onOpenQuiz={() => handleStartQuiz()} />
 
-      {/* Integrated Contact & Case Review Inquiry Form */}
-      <InquiryForm
-        cms={cms}
-        onSuccessSubmitted={adminUser ? loadAdminLeads : undefined}
-      />
+        {/* 7. Proof Section: 3 Case Results, Reviews & SRA Regulation Badge */}
+        <ProofSection cms={cms} />
 
-      {/* FAQs Section */}
-      <FaqSection
-        cms={cms}
-      />
+        {/* Detailed Interactive Deposit Calculator */}
+        <DepositCalculator onStartQuizWithData={handleStartQuizWithData} />
 
-      {/* Quiet Legal Footer with SRA Disclaimer (No admin link) */}
+        {/* Statutory Breach Types Overview */}
+        <ServicesOverview cms={cms} onOpenQuiz={() => handleStartQuiz()} />
+
+        {/* 8. FAQs (6 Core Client Questions) */}
+        <FaqSection cms={cms} />
+
+        {/* 9. Final Conversion CTA */}
+        <FinalCtaSection cms={cms} onOpenQuiz={() => handleStartQuiz()} />
+
+        {/* Direct Solicitor Case Review Inquiry Form */}
+        <InquiryForm
+          cms={cms}
+          onSuccessSubmitted={adminUser ? loadAdminLeads : undefined}
+          onSuccessRedirectToThankYou={navigateToThankYou}
+        />
+      </main>
+
+      {/* 10. Footer */}
       <Footer
         cms={cms}
         onScrollTo={handleScrollTo}
@@ -277,7 +341,7 @@ export default function App() {
         onOpenLegal={(type) => setLegalModalType(type)}
       />
 
-      {/* Multi-Step Eligibility Quiz Modal */}
+      {/* 3. Streamlined 4-Step Eligibility Quiz Modal */}
       <EligibilityQuiz
         isOpen={quizOpen}
         onClose={() => setQuizOpen(false)}
@@ -285,15 +349,15 @@ export default function App() {
         initialRenewals={initialQuizRenewals}
         initialBreach={initialQuizBreach}
         onSuccessSubmitted={adminUser ? loadAdminLeads : undefined}
+        onSuccessRedirectToThankYou={navigateToThankYou}
       />
 
-      {/* Legal Pages Modal (Privacy, Terms, Complaints, Cookies) */}
+      {/* Legal Modals (Privacy, Terms, Complaints, Cookies) */}
       <LegalModal
         type={legalModalType}
         onClose={() => setLegalModalType(null)}
         cms={cms}
       />
-
     </div>
   );
 }

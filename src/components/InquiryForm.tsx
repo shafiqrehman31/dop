@@ -5,14 +5,20 @@ import {
 } from 'lucide-react';
 import { CmsContent } from '../types';
 import { submitLead } from '../services/api';
+import { ThankYouSubmission, triggerConversionTracking } from './EligibilityQuiz';
 import heroBackdropImg from '../assets/images/hero_london_residential_backdrop_1790957970822.jpg';
 
 interface InquiryFormProps {
   cms: CmsContent;
   onSuccessSubmitted?: () => void;
+  onSuccessRedirectToThankYou?: (submission: ThankYouSubmission) => void;
 }
 
-export const InquiryForm: React.FC<InquiryFormProps> = ({ cms, onSuccessSubmitted }) => {
+export const InquiryForm: React.FC<InquiryFormProps> = ({
+  cms,
+  onSuccessSubmitted,
+  onSuccessRedirectToThankYou,
+}) => {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -78,7 +84,34 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({ cms, onSuccessSubmitte
       });
 
       const leadRef = res.leadId || (res as any)?.lead?.id || `DH-${Date.now().toString().slice(-6)}`;
-      
+      const submittedAt = new Date().toLocaleDateString('en-GB', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+      const emailConfirmation = (res as any)?.emailConfirmation || (res as any)?.lead?.emailConfirmation;
+
+      const submissionPayload: ThankYouSubmission = {
+        id: leadRef,
+        source: 'inquiry_form',
+        name,
+        email,
+        phone,
+        postcode: postcode.toUpperCase(),
+        depositAmount: deposit,
+        protectedWithin30Days: protectionStatus,
+        tenancyStatus: 'moved_out',
+        minComp,
+        maxComp,
+        message: message.trim(),
+        submittedAt,
+        emailConfirmation,
+      };
+
+      triggerConversionTracking(submissionPayload);
+
       setLastSubmittedLead({
         id: leadRef,
         name,
@@ -90,14 +123,8 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({ cms, onSuccessSubmitte
         message: message.trim(),
         minComp,
         maxComp,
-        submittedAt: new Date().toLocaleDateString('en-GB', {
-          day: 'numeric',
-          month: 'long',
-          year: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit',
-        }),
-        emailConfirmation: (res as any)?.emailConfirmation || (res as any)?.lead?.emailConfirmation,
+        submittedAt,
+        emailConfirmation,
       });
 
       setSubmittedLeadId(leadRef);
@@ -107,6 +134,9 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({ cms, onSuccessSubmitte
       setPostcode('');
       setMessage('');
       if (onSuccessSubmitted) onSuccessSubmitted();
+      if (onSuccessRedirectToThankYou) {
+        onSuccessRedirectToThankYou(submissionPayload);
+      }
     } catch (err: any) {
       setErrorMsg(err.message || 'Error submitting inquiry. Please try again.');
     } finally {

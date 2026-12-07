@@ -1,6 +1,6 @@
 {
-  "name": "Deposit Claim - UK Tenancy Deposit Claims & Management",
-  "description": "Professional UK tenancy deposit claims service with instant compensation calculator, multi-step eligibility quiz, encrypted CRM integration, and administrative CMS.",
+  "name": "Deposit Claim – Claim Up To 3x Your Tenancy Deposit Back",
+  "description": "Landlord didn't protect your deposit? You could claim up to 3x back. No win, no fee. Free 60-second check for current and former UK tenants.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

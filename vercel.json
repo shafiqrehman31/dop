@@ -9,6 +9,10 @@
       "destination": "/api"
     },
     {
+      "source": "/thank-you",
+      "destination": "/thank-you/index.html"
+    },
+    {
       "source": "/((?!api).*)",
       "destination": "/index.html"
     }
